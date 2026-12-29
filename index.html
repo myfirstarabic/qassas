@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e13">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0e13'/%3E%3Cpath d='M18 20h20l8 8v16H18z' fill='none' stroke='%2339d39f' stroke-width='4'/%3E%3Cpath d='M26 30l10 6-10 6z' fill='%2339d39f'/%3E%3C/svg%3E">
+<title>قصّاص — قص وترجمة الفيديو</title>
+<style>
+:root{
+  --bg:#0c0e13; --bg2:#151a23; --bg3:#1c2230; --line:#2a3242;
+  --txt:#eef1f6; --dim:#9aa4b6; --acc:#39d39f; --acc-dark:#0f6b50;
+  --warn:#ffb44d; --err:#ff6b6b; --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:"Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  font-size:17px;line-height:1.65;padding-bottom:40px;
+  -webkit-text-size-adjust:100%;
+}
+.app{max-width:720px;margin:0 auto;padding:14px 14px 0}
+h1{font-size:26px;margin:6px 0 2px;letter-spacing:.5px}
+.tag{margin:0 0 12px;color:var(--dim);font-size:15px}
+.steps{display:flex;gap:6px;margin:0 0 14px;overflow:auto;padding-bottom:2px}
+.steps .step{
+  flex:1 0 auto;min-height:44px;padding:6px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--dim);
+  font-size:14px;font-weight:700;font-family:inherit;
+}
+.steps .step.is-on{background:var(--acc-dark);border-color:var(--acc);color:#eafff7}
+.steps .step:disabled{opacity:.45}
+.pane{display:block}
+.pane[hidden]{display:none}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:16px;color:var(--acc)}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.kv:last-child{border-bottom:0}
+.kv b{font-weight:600}
+.kv span{color:var(--dim)}
+.hint{color:var(--dim);font-size:14.5px;margin:8px 0}
+.warn{background:#3a2a10;border:1px solid #6b4c17;color:#ffd79a;border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0}
+.err{background:#3a1414;border:1px solid #7a2626;color:#ffc9c9;border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0}
+.ok{background:#0f2c22;border:1px solid #1e6b4f;color:#b9ffe4;border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  min-height:58px;padding:12px 16px;border-radius:14px;font-size:18px;font-weight:700;
+  font-family:inherit;border:1px solid var(--line);background:var(--bg3);color:var(--txt);
+  cursor:pointer;
+}
+.btn:active{transform:scale(.99)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#04241b}
+.btn.ghost{background:transparent}
+.btn.small{min-height:46px;font-size:16px;font-weight:600}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px;margin:10px 0}
+.row.wrap{flex-wrap:wrap}
+.row>*{flex:1 1 0}
+.pick{min-height:120px;font-size:20px;border:2px dashed var(--acc);background:rgba(57,211,159,.07)}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden;margin:10px auto;line-height:0}
+.stage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.timeline{position:relative;padding:14px 0 6px;touch-action:none;user-select:none}
+.tl-track{position:relative;height:44px;border-radius:10px;background:
+  repeating-linear-gradient(90deg,#232b39 0 2px,#1a202b 2px 12px);border:1px solid var(--line)}
+.tl-sel{position:absolute;top:0;bottom:0;background:rgba(57,211,159,.28);border-inline:2px solid var(--acc)}
+.tl-handle{
+  position:absolute;top:-8px;width:34px;height:60px;margin-inline-start:-17px;
+  border-radius:10px;background:var(--acc);border:2px solid #0a3a2c;cursor:grab;
+  display:flex;align-items:center;justify-content:center;color:#04241b;font-size:13px;font-weight:900;
+}
+.tl-handle::after{content:"";width:3px;height:26px;background:#04241b;border-radius:2px;opacity:.55}
+.tl-scale{display:flex;justify-content:space-between;color:var(--dim);font-size:12.5px;margin-top:4px}
+label.fld{display:block;font-size:14.5px;color:var(--dim);margin:6px 0 2px}
+input[type=text],input[type=number]{
+  width:100%;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--txt);font-size:19px;font-family:inherit;
+  font-variant-numeric:tabular-nums;text-align:center;
+}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+input[type=color]{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:4px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 12px 14px;margin:12px 0}
+legend{font-size:15px;color:var(--acc);font-weight:700;padding:0 6px}
+.seg{display:flex;gap:6px}
+.seg button{
+  flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--txt);font-family:inherit;font-size:16px;font-weight:700;
+}
+.seg button.on{background:var(--acc-dark);border-color:var(--acc);color:#eafff7}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);font-size:14.5px;font-variant-numeric:tabular-nums}
+.bar{height:14px;border-radius:999px;background:var(--bg3);overflow:hidden;border:1px solid var(--line)}
+.bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#7ef0c8);transition:width .2s}
+.scrub{margin:6px 0 2px}
+.badge{font-size:13px;padding:2px 8px;border-radius:8px;background:var(--bg3);color:var(--dim);border:1px solid var(--line)}
+.sub-preview-note{font-size:13.5px;color:var(--dim)}
+footer.foot{margin-top:18px;color:#5d6675;font-size:12.5px;text-align:center;line-height:1.5}
+a.dl{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:14px;background:var(--acc);color:#04241b;font-weight:800;text-decoration:none;font-size:18px}
+@media (prefers-reduced-motion:no-preference){.pane{animation:fade .18s ease}}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>قصّاص</h1>
+  <p class="tag">اقصص مقطع من فيديو، حطّ ترجمة عربية، وصدّره بالترجمة محروقة — من غير تثبيت ولا حساب.</p>
+
+  <nav class="steps" id="steps">
+    <button class="step is-on" data-step="video" type="button">١ فيديو</button>
+    <button class="step" data-step="trim" type="button" disabled>٢ قص</button>
+    <button class="step" data-step="subs" type="button" disabled>٣ ترجمة</button>
+    <button class="step" data-step="export" type="button" disabled>٤ تصدير</button>
+  </nav>
+
+  <main>
+    <div id="stageWrap" hidden>
+      <div class="stage">
+        <video id="video" playsinline preload="metadata" crossorigin="anonymous"></video>
+        <canvas id="subOverlay" width="720" height="1280"></canvas>
+      </div>
+    </div>
+
+    <!-- ============ 1. video ============ -->
+    <section class="pane" id="pane-video">
+      <button class="btn pick" id="pickBtn" type="button">اختار فيديو من التليفون</button>
+      <input id="fileInput" type="file" accept="video/*" hidden>
+      <p class="hint">المقاطع القصيرة (دقيقة إلى ثلاث) هي الحالة اللي البرنامج معمول لها: التصدير بيشتغل بزمن المقطع نفسه، فمقطع دقيقتين بياخد دقيقتين تقريبًا.</p>
+      <div class="card" id="fileCard" hidden>
+        <h3 id="fileName">—</h3>
+        <div class="kv"><b>الحجم</b><span id="fileSize">—</span></div>
+        <div class="kv"><b>المقاس</b><span id="fileRes">—</span></div>
+        <div class="kv"><b>المدة</b><span id="fileDur">—</span></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="toTrim" type="button">التالي: قص المقطع</button>
+        </div>
+      </div>
+      <div class="err" id="fileErr" hidden></div>
+      <div class="warn" id="fileWarn" hidden></div>
+    </section>
+
+    <!-- ============ 2. trim ============ -->
+    <section class="pane" id="pane-trim" hidden>
+      <div class="timeline" id="timeline">
+        <div class="tl-track">
+          <div class="tl-sel" id="tlSel"></div>
+          <div class="tl-handle" id="hStart" role="slider" aria-label="بداية المقطع" tabindex="0">▶</div>
+          <div class="tl-handle" id="hEnd" role="slider" aria-label="نهاية المقطع" tabindex="0">◀</div>
+        </div>
+        <div class="tl-scale"><span>٠:٠٠</span><span id="tlDur">—</span></div>
+      </div>
+      <div class="row">
+        <div><label class="fld" for="inStart">بداية المقطع</label><input id="inStart" type="text" inputmode="numeric" value="00:00.0"></div>
+        <div><label class="fld" for="inEnd">نهاية المقطع</label><input id="inEnd" type="text" inputmode="numeric" value="00:00.0"></div>
+      </div>
+      <p class="hint" id="trimNote">اسحب المقبضين أو اكتب الوقت. المدة بتتحدّث لحظيًا.</p>
+      <div class="row"><span class="chip" id="lenChip">مدة المقطع ٠٠:٠٠</span></div>
+      <div class="row">
+        <button class="btn" id="playSeg" type="button">تشغيل المقطع</button>
+        <button class="btn ghost" id="resetTrim" type="button">إعادة ضبط</button>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="toSubs" type="button">التالي: الترجمة</button>
+      </div>
+    </section>
+
+    <!-- ============ 3. subtitles ============ -->
+    <section class="pane" id="pane-subs" hidden>
+      <button class="btn" id="pickSubs" type="button">اختار ملف الترجمة (.srt أو .txt)</button>
+      <input id="subInput" type="file" accept=".srt,.txt,text/plain,application/x-subrip" hidden>
+      <p class="hint" id="subInfo">لسه مفيش ترجمة — تقدر تصدّر من غير ترجمة، أو تختار ملف.</p>
+      <div class="warn" id="subWarn" hidden></div>
+      <div class="card" id="subCard" hidden>
+        <div class="kv"><b>عدد الجمل</b><span id="subCount">—</span></div>
+        <div class="kv"><b>داخل المقطع</b><span id="subInside">—</span></div>
+        <div class="kv"><b>خارج المقطع</b><span id="subOutside">—</span></div>
+      </div>
+
+      <fieldset>
+        <legend>المعاينة</legend>
+        <div class="scrub"><input id="scrub" type="range" min="0" max="1" step="0.01" value="0"></div>
+        <div class="row" style="align-items:center">
+          <span class="chip" id="scrubT">٠٠:٠٠</span>
+          <button class="btn small" id="previewPlay" type="button">تشغيل/إيقاف</button>
+        </div>
+        <p class="sub-preview-note">اللي بتشوفه فوق الفيديو هو نفس شكل الترجمة اللي هتتحرق في التصدير.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>شكل الترجمة</legend>
+        <label class="fld" for="sizePct">حجم الخط</label>
+        <input id="sizePct" type="range" min="3" max="11" step="0.5" value="5.5">
+        <label class="fld">المكان</label>
+        <div class="seg" id="posSeg">
+          <button type="button" data-pos="bottom" class="on">تحت</button>
+          <button type="button" data-pos="middle">وسط</button>
+          <button type="button" data-pos="top">فوق</button>
+        </div>
+        <div class="row">
+          <div><label class="fld" for="fgColor">لون الخط</label><input id="fgColor" type="color" value="#ffffff"></div>
+          <div><label class="fld" for="outColor">لون الحدود</label><input id="outColor" type="color" value="#000000"></div>
+        </div>
+        <label class="fld" for="outW">تخانة الحدود</label>
+        <input id="outW" type="range" min="0" max="8" step="0.5" value="3">
+        <label class="fld" for="bgOp">خلفية النص (شفافية)</label>
+        <input id="bgOp" type="range" min="0" max="0.9" step="0.05" value="0.45">
+        <label class="fld" for="shiftS">تأخير الترجمة (ثانية)</label>
+        <input id="shiftS" type="range" min="-6" max="6" step="0.1" value="0">
+      </fieldset>
+
+      <div class="row">
+        <button class="btn ghost" id="backTrim" type="button">رجوع للقص</button>
+        <button class="btn primary" id="toExport" type="button">التالي: التصدير</button>
+      </div>
+    </section>
+
+    <!-- ============ 4. export ============ -->
+    <section class="pane" id="pane-export" hidden>
+      <div class="card" id="sumCard">
+        <h3>ملخّص التصدير</h3>
+        <div class="kv"><b>الفيديو</b><span id="sumFile">—</span></div>
+        <div class="kv"><b>المقطع</b><span id="sumRange">—</span></div>
+        <div class="kv"><b>مدة المقطع</b><span id="sumLen">—</span></div>
+        <div class="kv"><b>الترجمة</b><span id="sumSubs">—</span></div>
+        <div class="kv"><b>المقاس</b><span id="sumRes">—</span></div>
+        <div class="kv"><b>الصيغة</b><span id="sumFmt">—</span></div>
+      </div>
+      <div class="warn" id="exportWarn" hidden></div>
+      <button class="btn primary" id="startExport" type="button">ابدأ التصدير</button>
+
+      <div id="progWrap" hidden>
+        <div class="bar" style="margin:14px 0 8px"><i id="progBar"></i></div>
+        <div class="row" style="align-items:center">
+          <span class="chip" id="progPct">٠٪</span>
+          <span class="chip" id="progEta">—</span>
+        </div>
+        <p class="hint">سيبه في المقدمة والشاشة مفتوحة — التصدير بيسجّل الفيديو وهو شغّال.</p>
+        <button class="btn ghost" id="cancelExport" type="button">إلغاء</button>
+      </div>
+
+      <div id="resultWrap" hidden>
+        <div class="ok" id="resultMsg">تم التصدير.</div>
+        <a class="dl" id="dlLink" download>احفظ الملف</a>
+        <div class="row" style="margin-top:10px">
+          <button class="btn small" id="shareBtn" type="button" hidden>شارك</button>
+          <button class="btn small ghost" id="againBtn" type="button">تصدير تاني</button>
+        </div>
+        <p class="hint" id="saveHint">الملف نزل في التنزيلات على التليفون، ومن هناك تقدر تحفظه في المعرض.</p>
+      </div>
+      <div class="err" id="exportErr" hidden></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="backSubs" type="button">رجوع للترجمة</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">قصّاص — بيشتغل جوه المتصفح بس. مفيش رفع لأي سيرفر، ومفيش إنترنت مطلوب بعد فتح الصفحة.</footer>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   قصّاص — منطق التطبيق (كله محلي، مفيش أي اتصال بسيرفر)
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const arNum = n => String(n).replace(/[0-9]/g, d => AR_D[+d]);
+
+function fmt(t) {
+  if (!isFinite(t) || t < 0) t = 0;
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+}
+const fmtAr = t => arNum(fmt(t));
+
+function parseTime(str) {
+  if (str == null) return NaN;
+  let s = String(str).trim().replace(/[٠-٩]/g, d => String(AR_D.indexOf(d)));
+  s = s.replace(/[^\d:.]/g, '');
+  if (!s) return NaN;
+  const parts = s.split(':');
+  let secs;
+  if (parts.length === 1) secs = parseFloat(parts[0]);
+  else if (parts.length === 2) secs = parseInt(parts[0], 10) * 60 + parseFloat(parts[1]);
+  else secs = parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseFloat(parts[2]);
+  return isFinite(secs) ? Math.max(0, secs) : NaN;
+}
+
+function once(el, ev, ms = 15000) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { el.removeEventListener(ev, h); rej(new Error('timeout:' + ev)); }, ms);
+    function h(e) { clearTimeout(t); el.removeEventListener(ev, h); res(e); }
+    el.addEventListener(ev, h, { once: true });
+  });
+}
+const show = sel => { const e = $(sel); if (e) e.hidden = false; };
+const hide = sel => { const e = $(sel); if (e) e.hidden = true; };
+function err(sel, msg) { const e = $(sel); if (!e) return; e.textContent = msg; e.hidden = !msg; }
+
+const S = {
+  file: null, url: null, dur: 0, w: 0, h: 0,
+  start: 0, end: 0,
+  cues: [], subName: '', subMode: 'none',
+  style: { sizePct: 5.5, pos: 'bottom', color: '#ffffff', outline: '#000000', outW: 3, bgOp: 0.45 },
+  shift: 0,
+  playingSeg: false,
+  exporting: false, cancelExport: false,
+  outBlob: null, outName: '', outMime: ''
+};
+
+const video = $('#video');
+const overlay = $('#subOverlay');
+
+/* ------------------------ steps ------------------------ */
+function setStep(name) {
+  const order = ['video', 'trim', 'subs', 'export'];
+  order.forEach(n => {
+    const pane = $('#pane-' + n);
+    if (pane) pane.hidden = n !== name;
+    const btn = $('.step[data-step="' + n + '"]');
+    if (btn) {
+      btn.classList.toggle('is-on', n === name);
+      btn.disabled = (n !== 'video') && !S.dur;
+    }
+  });
+  if (name === 'export') fillSummary();
+  const wrap = $('#stageWrap');
+  if (wrap) wrap.hidden = !(S.dur && (name === 'trim' || name === 'subs'));
+  if (name === 'trim' || name === 'subs') fitStage();
+  window.scrollTo(0, 0);
+  syncOverlay();
+}
+
+$$('.step').forEach(b => b.addEventListener('click', () => {
+  const n = b.dataset.step;
+  if (b.disabled) return;
+  if (n !== 'video' && !S.dur) return;
+  setStep(n);
+}));
+
+/* ------------------------ 1. file ------------------------ */
+$('#pickBtn').addEventListener('click', () => $('#fileInput').click());
+
+$('#fileInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadFile(f);
+});
+
+async function loadFile(f) {
+  hide('#fileErr'); hide('#fileWarn'); hide('#fileCard');
+  err('#fileErr', '');
+  const looksVideo = (f.type && f.type.startsWith('video/')) || /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i.test(f.name);
+  if (!looksVideo) { err('#fileErr', 'الملف ده مش فيديو. اختار فيديو من المعرض أو من الملفات.'); return; }
+
+  if (S.url) { URL.revokeObjectURL(S.url); S.url = null; }
+  S.file = f;
+  S.url = URL.createObjectURL(f);
+  video.src = S.url;
+  video.load();
+  try {
+    await once(video, 'loadedmetadata', 20000);
+  } catch (e) {
+    err('#fileErr', 'المتصفح مش قادر يقرا الفيديو ده. جرّب تحوّله mp4 (H.264) أو webm وجرّب تاني.');
+    return;
+  }
+  if (!video.videoWidth || !video.videoHeight) {
+    err('#fileErr', 'الفيديو ده مفيهوش صورة المتصفح يقدر يفكّها. جرّب صيغة mp4 (H.264).');
+    return;
+  }
+  if (!isFinite(video.duration) || video.duration <= 0) {
+    err('#fileErr', 'مش عارف أقرا مدة الفيديو ده. جرّب ملف تاني.');
+    return;
+  }
+
+  S.dur = video.duration; S.w = video.videoWidth; S.h = video.videoHeight;
+  S.start = 0; S.end = S.dur;
+  S.cues = []; S.subMode = 'none'; S.subName = ''; S.shift = 0;
+  resetSubUI();
+
+  $('#fileName').textContent = f.name;
+  $('#fileSize').textContent = (f.size / 1048576).toFixed(1) + ' ميجا';
+  $('#fileRes').textContent = S.w + '×' + S.h;
+  $('#fileDur').textContent = fmtAr(S.dur);
+  show('#fileCard');
+
+  const mins = S.dur / 60;
+  if (mins > 5) {
+    $('#fileWarn').textContent = 'المقطع طوله ' + arNum(mins.toFixed(1)) + ' دقيقة. التصدير بيسجّل الفيديو بزمنه الحقيقي، فمقطع بالطول ده ممكن ياخد نفس المدة وأكتر، وعلى تليفون ممكن يقف. الأفضل تقصّ مقطع أقصر (دقيقة إلى ثلاث).';
+    show('#fileWarn');
+  } else if (f.size > 300 * 1048576) {
+    $('#fileWarn').textContent = 'الملف كبير (' + arNum((f.size / 1048576).toFixed(0)) + ' ميجا). التصدير بيسجّل بزمن المقطع، وممكن التليفون يبطّأ. الأفضل مقطع قصير.';
+    show('#fileWarn');
+  }
+
+  layoutTrim();
+  $('#stageWrap').hidden = false;
+  setStep('trim');
+  fitStage();
+  syncOverlay();
+}
+
+/* ------------------------ 2. trim ------------------------ */
+function fitStage() {
+  const stage = document.querySelector('.stage');
+  if (!stage || !S.w || !S.h) return;
+  const availW = stage.parentElement.clientWidth;
+  const maxH = Math.round(window.innerHeight * 0.5);
+  let h = maxH, w = h * S.w / S.h;
+  if (w > availW) { w = availW; h = w * S.h / S.w; }
+  stage.style.width = Math.round(w) + 'px';
+  stage.style.height = Math.round(h) + 'px';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', fitStage);
+
+const track = () => $('#timeline .tl-track');
+
+function timeFromX(clientX) {
+  const r = track().getBoundingClientRect();
+  const pct = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  return pct * S.dur;
+}
+
+function setRange(a, b, opts) {
+  if (!S.dur) return;
+  a = Math.min(Math.max(0, a), S.dur);
+  b = Math.min(Math.max(0, b), S.dur);
+  if (b - a < 0.3) { if (a === S.start) b = Math.min(S.dur, a + 0.3); else a = Math.max(0, b - 0.3); }
+  S.start = Math.min(a, b); S.end = Math.max(a, b);
+  layoutTrim();
+  if (S.subMode === 'txt') rebuildTxtCues();
+  else if (S.subMode === 'srt') refreshSubStats();
+  syncOverlay();
+  fillSummary();
+}
+
+function layoutTrim() {
+  const p1 = S.dur ? (S.start / S.dur) * 100 : 0;
+  const p2 = S.dur ? (S.end / S.dur) * 100 : 100;
+  $('#hStart').style.left = p1 + '%';
+  $('#hEnd').style.left = p2 + '%';
+  $('#tlSel').style.left = p1 + '%';
+  $('#tlSel').style.width = (p2 - p1) + '%';
+  $('#tlDur').textContent = fmtAr(S.dur);
+  if (document.activeElement !== $('#inStart')) $('#inStart').value = fmt(S.start);
+  if (document.activeElement !== $('#inEnd')) $('#inEnd').value = fmt(S.end);
+  const len = Math.max(0, S.end - S.start);
+  $('#lenChip').textContent = 'مدة المقطع ' + fmtAr(len);
+  const sc = $('#scrub');
+  sc.min = 0; sc.max = 1; sc.step = 0.005;
+  sc.value = 0;
+}
+
+let drag = null;
+function startDrag(which) {
+  return e => {
+    if (!S.dur) return;
+    drag = which;
+    e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+}
+$('#hStart').addEventListener('pointerdown', startDrag('start'));
+$('#hEnd').addEventListener('pointerdown', startDrag('end'));
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const t = timeFromX(e.clientX);
+  if (drag === 'start') setRange(Math.min(t, S.end - 0.3), S.end);
+  else setRange(S.start, Math.max(t, S.start + 0.3));
+});
+window.addEventListener('pointerup', () => { drag = null; });
+window.addEventListener('pointercancel', () => { drag = null; });
+
+// tap on the track moves the nearest handle
+track().addEventListener('pointerdown', e => {
+  if (!S.dur || e.target.classList.contains('tl-handle')) return;
+  const t = timeFromX(e.clientX);
+  if (Math.abs(t - S.start) < Math.abs(t - S.end)) setRange(Math.min(t, S.end - 0.3), S.end);
+  else setRange(S.start, Math.max(t, S.start + 0.3));
+});
+
+['inStart', 'inEnd'].forEach(id => {
+  const el = $('#' + id);
+  el.addEventListener('change', applyTimeFields);
+  el.addEventListener('blur', applyTimeFields);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { el.blur(); } });
+});
+function applyTimeFields() {
+  const a = parseTime($('#inStart').value);
+  const b = parseTime($('#inEnd').value);
+  if (!isFinite(a) || !isFinite(b)) { layoutTrim(); return; }
+  setRange(a, b);
+}
+
+$('#resetTrim').addEventListener('click', () => { setRange(0, S.dur); });
+
+$('#playSeg').addEventListener('click', async () => {
+  if (!S.dur) return;
+  if (S.playingSeg) { video.pause(); S.playingSeg = false; return; }
+  S.playingSeg = true;
+  $('#playSeg').textContent = 'إيقاف';
+  try {
+    video.currentTime = S.start;
+    await once(video, 'seeked', 5000);
+    await video.play();
+  } catch (e) { /* ignore */ }
+  const tick = () => {
+    if (!S.playingSeg) return;
+    if (video.currentTime >= S.end - 0.02) { video.pause(); S.playingSeg = false; $('#playSeg').textContent = 'تشغيل المقطع'; return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+video.addEventListener('pause', () => { if (!S.exporting) { S.playingSeg = false; $('#playSeg').textContent = 'تشغيل المقطع'; } });
+
+$('#toTrim').addEventListener('click', () => setStep('trim'));
+$('#toSubs').addEventListener('click', () => setStep('subs'));
+$('#backTrim').addEventListener('click', () => setStep('trim'));
+$('#toExport').addEventListener('click', () => setStep('export'));
+$('#backSubs').addEventListener('click', () => setStep('subs'));
+
+/* ------------------------ 3. subtitles ------------------------ */
+function srtTime(s) {
+  const m = String(s).match(/(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})/);
+  if (!m) return NaN;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4].padEnd(3, '0')) / 1000;
+}
+
+function parseSrt(text) {
+  text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const blocks = text.split(/\n{2,}/);
+  const cues = [];
+  for (const block of blocks) {
+    const lines = block.split('\n').filter(l => l.trim().length);
+    if (!lines.length) continue;
+    let i = 0;
+    if (/^\d+$/.test(lines[0].trim()) && lines[1] && lines[1].includes('-->')) i = 1;
+    const tm = (lines[i] || '').match(/(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3})/);
+    if (!tm) continue;
+    const st = srtTime(tm[1]), en = srtTime(tm[2]);
+    const body = lines.slice(i + 1).join('\n').replace(/<[^>]*>/g, '').replace(/\{\\[^}]*\}/g, '').trim();
+    if (isFinite(st) && isFinite(en) && en > st && body) cues.push({ start: st, end: en, text: body });
+  }
+  cues.sort((a, b) => a.start - b.start);
+  return cues;
+}
+
+function txtLines(text) {
+  return String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+    .split('\n').map(l => l.trim()).filter(l => l.length > 0);
+}
+
+function buildTxtCues(lines, from, to) {
+  const n = lines.length;
+  if (!n) return [];
+  const step = Math.max(0.05, (to - from) / n);
+  return lines.map((t, i) => ({ start: from + i * step, end: from + (i + 1) * step, text: t }));
+}
+
+function rebuildTxtCues() {
+  if (S.subMode !== 'txt' || !S.txtLines) return;
+  S.cues = buildTxtCues(S.txtLines, S.start, S.end);
+  refreshSubStats();
+}
+
+$('#pickSubs').addEventListener('click', () => $('#subInput').click());
+$('#subInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  let text = '';
+  try { text = await f.text(); } catch (err2) { err('#exportErr', 'مش قادر أقرا الملف.'); return; }
+  const isSrt = /\.srt$/i.test(f.name) || text.includes('-->');
+  S.subName = f.name;
+  if (isSrt) {
+    const cues = parseSrt(text);
+    if (!cues.length) {
+      err('#subInfo', '');
+      $('#subInfo').textContent = 'الملف ده شكله srt بس مفيش فيه جمل بتوقيت صالح. اتأكد إن فيه أسطر زي 00:00:01,000 --> 00:00:03,000.';
+      S.cues = []; S.subMode = 'none';
+      return;
+    }
+    S.cues = cues; S.subMode = 'srt';
+    hide('#subWarn');
+  } else {
+    S.txtLines = txtLines(text);
+    if (!S.txtLines.length) { $('#subInfo').textContent = 'الملف فاضي.'; S.cues = []; S.subMode = 'none'; return; }
+    S.subMode = 'txt';
+    S.cues = buildTxtCues(S.txtLines, S.start, S.end);
+    $('#subWarn').textContent = 'الملف txt مفيهوش توقيت. هنوزّع السطور بالتساوي على مدة المقطع (' +
+      arNum(S.txtLines.length) + ' سطر على ' + fmtAr(S.end - S.start) + ') — التوقيت تقريبي. لو عندك ملف srt استخدمه، أدق بكتير.';
+    show('#subWarn');
+  }
+  refreshSubStats();
+  syncOverlay();
+});
+
+function refreshSubStats() {
+  const n = S.cues.length;
+  let inside = 0, outside = 0;
+  for (const c of S.cues) {
+    const cs = c.start + S.shift, ce = c.end + S.shift;
+    if (ce <= S.start + 0.001 || cs >= S.end - 0.001) outside++;
+    else inside++;
+  }
+  if (!n) {
+    $('#subInfo').textContent = 'لسه مفيش ترجمة — تقدر تصدّر من غير ترجمة، أو تختار ملف.';
+    hide('#subCard');
+    return;
+  }
+  $('#subInfo').textContent = 'الملف: ' + S.subName + ' — ' + (S.subMode === 'srt' ? 'بتوقيت حقيقي (srt)' : 'من غير توقيت (txt، توزيع متساوي)');
+  $('#subCount').textContent = arNum(n) + ' جملة';
+  $('#subInside').textContent = arNum(inside) + ' جملة';
+  $('#subOutside').textContent = arNum(outside) + ' جملة';
+  show('#subCard');
+  if (outside) {
+    $('#subWarn').textContent = (S.subMode === 'txt'
+      ? 'الملف txt مفيهوش توقيت — السطور موزّعة بالتساوي على المقطع، فالتوقيت تقريبي. '
+      : '') + 'فيه ' + arNum(outside) + ' جملة بره المقطع، مش هتظهر في التصدير.';
+    show('#subWarn');
+  } else if (S.subMode === 'srt') {
+    hide('#subWarn');
+  }
+}
+
+function resetSubUI() {
+  S.txtLines = null;
+  $('#subInfo').textContent = 'لسه مفيش ترجمة — تقدر تصدّر من غير ترجمة، أو تختار ملف.';
+  hide('#subCard'); hide('#subWarn');
+  $('#subInput').value = '';
+}
+
+function cueAt(tAbs) {
+  if (!S.cues.length) return null;
+  const t = tAbs - S.shift;
+  for (const c of S.cues) if (t >= c.start && t < c.end) return c;
+  return null;
+}
+
+/* style controls */
+$('#sizePct').addEventListener('input', e => { S.style.sizePct = +e.target.value; syncOverlay(); });
+$('#outW').addEventListener('input', e => { S.style.outW = +e.target.value; syncOverlay(); });
+$('#bgOp').addEventListener('input', e => { S.style.bgOp = +e.target.value; syncOverlay(); });
+$('#fgColor').addEventListener('input', e => { S.style.color = e.target.value; syncOverlay(); });
+$('#outColor').addEventListener('input', e => { S.style.outline = e.target.value; syncOverlay(); });
+$('#shiftS').addEventListener('input', e => { S.shift = +e.target.value; refreshSubStats(); syncOverlay(); });
+$$('#posSeg button').forEach(b => b.addEventListener('click', () => {
+  S.style.pos = b.dataset.pos;
+  $$('#posSeg button').forEach(x => x.classList.toggle('on', x === b));
+  syncOverlay();
+}));
+
+/* scrub + preview playback */
+$('#scrub').addEventListener('input', e => {
+  const t = S.start + (+e.target.value) * (S.end - S.start);
+  video.currentTime = Math.min(t, S.end);
+  $('#scrubT').textContent = fmtAr(t);
+  syncOverlay();
+});
+$('#previewPlay').addEventListener('click', () => {
+  if (video.paused) {
+    if (video.currentTime < S.start || video.currentTime >= S.end - 0.05) video.currentTime = S.start;
+    video.play().catch(() => {});
+  } else video.pause();
+});
+
+video.addEventListener('timeupdate', () => {
+  syncOverlay();
+  if (!$('#pane-subs').hidden) {
+    const t = video.currentTime;
+    $('#scrubT').textContent = fmtAr(t);
+    if (S.end > S.start) $('#scrub').value = Math.min(1, Math.max(0, (t - S.start) / (S.end - S.start)));
+  }
+});
+video.addEventListener('seeked', syncOverlay);
+video.addEventListener('loadeddata', syncOverlay);
+
+/* ------------------------ subtitle drawing ------------------------ */
+const SUB_FONT = '"Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif';
+
+function wrapLine(ctx, text, maxW) {
+  const words = text.split(/\s+/).filter(w => w.length);
+  if (!words.length) return [''];
+  const out = [];
+  let cur = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = cur + ' ' + words[i];
+    if (ctx.measureText(test).width <= maxW) cur = test;
+    else { out.push(cur); cur = words[i]; }
+  }
+  out.push(cur);
+  return out;
+}
+
+function renderSub(ctx, W, H, text, st) {
+  if (!text) return;
+  const fontPx = Math.max(10, (st.sizePct / 100) * H);
+  ctx.save();
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 ' + fontPx.toFixed(1) + 'px ' + SUB_FONT;
+  const maxW = W * 0.9;
+  const rawLines = String(text).split('\n');
+  let lines = [];
+  for (const rl of rawLines) lines = lines.concat(wrapLine(ctx, rl.trim(), maxW));
+  if (!lines.length) { ctx.restore(); return; }
+
+  const lineH = fontPx * 1.32;
+  const blockH = lineH * lines.length;
+  const margin = H * 0.045;
+  let topY;
+  if (st.pos === 'top') topY = margin;
+  else if (st.pos === 'middle') topY = (H - blockH) / 2;
+  else topY = H - margin - blockH;
+
+  if (st.bgOp > 0.001) {
+    let maxLineW = 0;
+    for (const ln of lines) maxLineW = Math.max(maxLineW, ctx.measureText(ln).width);
+    const padX = fontPx * 0.35, padY = fontPx * 0.22;
+    const bw = Math.min(W, maxLineW + padX * 2);
+    const bh = blockH + padY * 2;
+    const bx = (W - bw) / 2, by = topY - padY;
+    const r = Math.min(fontPx * 0.35, bh / 2);
+    ctx.fillStyle = 'rgba(0,0,0,' + st.bgOp + ')';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, r);
+    else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+  }
+
+  const strokeW = Math.max(0, st.outW) * (H / 720);
+  for (let i = 0; i < lines.length; i++) {
+    const y = topY + lineH * (i + 0.78);
+    const ln = lines[i];
+    if (strokeW > 0) {
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = strokeW;
+      ctx.strokeStyle = st.outline;
+      ctx.strokeText(ln, W / 2, y);
+    }
+    ctx.fillStyle = st.color;
+    ctx.fillText(ln, W / 2, y);
+  }
+  ctx.restore();
+}
+
+function syncOverlay() {
+  const W = S.w || 720, H = S.h || 1280;
+  if (overlay.width !== W || overlay.height !== H) { overlay.width = W; overlay.height = H; }
+  const ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!S.cues.length) return;
+  const cue = cueAt(video.currentTime);
+  if (cue) renderSub(ctx, overlay.width, overlay.height, cue.text, S.style);
+}
+
+/* ------------------------ 4. export ------------------------ */
+const MIME_CHOICES = [
+  { mime: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4', label: 'MP4 · H.264 + AAC' },
+  { mime: 'video/mp4;codecs=avc1', ext: 'mp4', label: 'MP4 · H.264' },
+  { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
+  { mime: 'video/webm;codecs=vp9,opus', ext: 'webm', label: 'WebM · VP9 + Opus' },
+  { mime: 'video/webm;codecs=vp8,opus', ext: 'webm', label: 'WebM · VP8 + Opus' },
+  { mime: 'video/webm', ext: 'webm', label: 'WebM' }
+];
+function pickChoice() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const c of MIME_CHOICES) {
+    try { if (MediaRecorder.isTypeSupported(c.mime)) return c; } catch (e) { }
+  }
+  return null;
+}
+function pickMime() { const c = pickChoice(); return c ? c.mime : null; }
+const extOf = mime => (mime && mime.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+
+function fillSummary() {
+  if (!S.dur) return;
+  $('#sumFile').textContent = S.file ? S.file.name : '—';
+  $('#sumRange').textContent = 'من ' + fmtAr(S.start) + ' إلى ' + fmtAr(S.end);
+  $('#sumLen').textContent = fmtAr(S.end - S.start);
+  $('#sumSubs').textContent = S.cues.length
+    ? arNum(S.cues.filter(c => (c.end + S.shift) > S.start && (c.start + S.shift) < S.end).length) + ' جملة' + (S.subMode === 'srt' ? ' (srt)' : ' (txt، توزيع متساوي)')
+    : 'من غير ترجمة';
+  $('#sumRes').textContent = S.w + '×' + S.h;
+  const choice = pickChoice();
+  if (!choice) {
+    $('#sumFmt').textContent = 'غير مدعوم في المتصفح ده';
+    $('#startExport').disabled = true;
+    $('#exportWarn').textContent = 'المتصفح ده مش بيدعم تسجيل الفيديو من الـcanvas. جرّب Chrome حديث (114 أو أحدث).';
+    show('#exportWarn');
+  } else {
+    $('#startExport').disabled = false;
+    $('#sumFmt').textContent = choice.label;
+    if (choice.ext !== 'mp4') {
+      $('#exportWarn').textContent = 'المتصفح ده بيسجّل webm مش mp4. الملف بيفتح في Chrome وVLC، بس معرض التليفون ممكن مايعرضهوش — في الحالة دي استخدم زر «شارك» أو شغّله من الملفات.';
+      show('#exportWarn');
+    } else hide('#exportWarn');
+  }
+  const len = S.end - S.start;
+  if (len > 180) {
+    $('#exportWarn').textContent = 'المقطع طوله ' + fmtAr(len) + ' — التصدير بيسجّل بزمن المقطع الحقيقي، فسيبه مفتوح في المقدمة.';
+    show('#exportWarn');
+  }
+}
+
+function drawFrame(ctx, W, H, t) {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  try { ctx.drawImage(video, 0, 0, W, H); } catch (e) { }
+  const cue = cueAt(t);
+  if (cue) renderSub(ctx, W, H, cue.text, S.style);
+}
+
+$('#cancelExport').addEventListener('click', () => { if (S.exporting) S.cancelExport = true; });
+$('#againBtn').addEventListener('click', () => { hide('#resultWrap'); show('#startExport'); err('#exportErr', ''); });
+$('#startExport').addEventListener('click', startExport);
+
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); }
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { }
+}
+
+async function startExport() {
+  if (S.exporting || !S.dur) return;
+  err('#exportErr', '');
+  const choice = pickChoice();
+  const mime = choice ? choice.mime : null;
+  if (!mime) { err('#exportErr', 'المتصفح ده مش بيدعم تسجيل الفيديو. جرّب Chrome حديث.'); return; }
+  const len = S.end - S.start;
+  if (len < 0.3) { err('#exportErr', 'المقطع أقصر من نص ثانية. وسّع المقطع من خطوة القص.'); return; }
+
+  S.exporting = true; S.cancelExport = false;
+  hide('#resultWrap'); hide('#startExport'); show('#progWrap');
+  $('#progBar').style.width = '0%'; $('#progPct').textContent = '٠٪'; $('#progEta').textContent = '—';
+  keepAwake(true);
+
+  const W = S.w, H = S.h;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const stream = canvas.captureStream(30);
+  let vStream = null, aTrack = null;
+  try {
+    vStream = video.captureStream ? video.captureStream() : null;
+    aTrack = vStream ? vStream.getAudioTracks()[0] : null;
+  } catch (e) { aTrack = null; }
+  if (aTrack) stream.addTrack(aTrack);
+
+  const bitrate = Math.min(8000000, Math.max(2500000, Math.round(W * H * 30 * 0.09)));
+  let rec;
+  try {
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate, audioBitsPerSecond: 128000 });
+  } catch (e) {
+    S.exporting = false; hide('#progWrap'); show('#startExport'); keepAwake(false);
+    err('#exportErr', 'مش قادر أبدأ التسجيل: ' + e.message);
+    return;
+  }
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+
+  video.pause();
+  video.currentTime = S.start;
+  try { await once(video, 'seeked', 6000); } catch (e) { }
+  drawFrame(ctx, W, H, video.currentTime);
+
+  const t0 = performance.now();
+  rec.start(500);
+  try { await video.play(); } catch (e) { }
+
+  let finished = false, rafId = null, useRvfc = typeof video.requestVideoFrameCallback === 'function';
+  const timer = setInterval(() => {
+    const p = Math.min(1, Math.max(0, (video.currentTime - S.start) / len));
+    const el = (performance.now() - t0) / 1000;
+    $('#progBar').style.width = (p * 100).toFixed(1) + '%';
+    $('#progPct').textContent = arNum(Math.round(p * 100)) + '٪';
+    if (p > 0.02 && p < 1) $('#progEta').textContent = 'باقي ~' + arNum(Math.ceil(el / p * (1 - p))) + ' ث';
+    if (p >= 0.999) $('#progEta').textContent = 'بيخلص…';
+  }, 250);
+
+  const stopAll = async cancelled => {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    try { if (rafId != null) { useRvfc ? video.cancelVideoFrameCallback(rafId) : cancelAnimationFrame(rafId); } } catch (e) { }
+    video.pause();
+    try { rec.stop(); } catch (e) { }
+    await stopped;
+    if (aTrack && vStream) { try { stream.removeTrack(aTrack); } catch (e) { } }
+    S.exporting = false;
+    keepAwake(false);
+    hide('#progWrap'); show('#startExport');
+    if (cancelled) {
+      $('#progBar').style.width = '0%';
+      err('#exportErr', 'اتلغى التصدير — مفيش ملف اتحفظ.');
+      return;
+    }
+    const type = mime.split(';')[0];
+    const blob = new Blob(chunks, { type });
+    if (!blob.size) { err('#exportErr', 'التسجيل طلع فاضي. جرّب تاني أو جرّب مقطع أقصر.'); return; }
+    const ext = extOf(mime);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    S.outBlob = blob; S.outName = 'qassas-' + stamp + '.' + ext; S.outMime = type;
+    const url = URL.createObjectURL(blob);
+    const dl = $('#dlLink');
+    dl.href = url; dl.download = S.outName; dl.textContent = 'احفظ الملف (' + (blob.size / 1048576).toFixed(1) + ' ميجا)';
+    $('#resultMsg').textContent = 'تم التصدير: ' + (choice ? choice.label : ext.toUpperCase()) + ' — مدة ' + fmtAr(len) + '، حجم ' + arNum((blob.size / 1048576).toFixed(1)) + ' ميجا.';
+    $('#saveHint').textContent = ext === 'mp4'
+      ? 'الملف نزل في التنزيلات، ومن هناك تقدر تحفظه في المعرض أو تبعته.'
+      : 'الملف webm. لو معرض التليفون مش عارضه، استخدم «شارك» أو شغّله من مدير الملفات.';
+    show('#resultWrap');
+
+    const shareBtn = $('#shareBtn');
+    try {
+      const file = new File([blob], S.outName, { type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        shareBtn.hidden = false;
+        shareBtn.onclick = () => navigator.share({ files: [file], title: 'قصّاص' }).catch(() => { });
+      } else shareBtn.hidden = true;
+    } catch (e) { shareBtn.hidden = true; }
+  };
+
+  const tick = () => {
+    if (finished) return;
+    if (S.cancelExport) { stopAll(true); return; }
+    drawFrame(ctx, W, H, video.currentTime);
+    if (video.currentTime >= S.end - 0.03 || video.ended) { stopAll(false); return; }
+    if (useRvfc) rafId = video.requestVideoFrameCallback(tick);
+    else rafId = requestAnimationFrame(tick);
+  };
+  if (useRvfc) rafId = video.requestVideoFrameCallback(tick);
+  else rafId = requestAnimationFrame(tick);
+
+  // safety net: if frame callbacks stop coming, keep the clock honest
+  const guard = setInterval(() => {
+    if (finished) { clearInterval(guard); return; }
+    if (video.currentTime >= S.end - 0.02 || video.ended) { clearInterval(guard); stopAll(false); }
+  }, 400);
+}
+
+/* ------------------------ test hook (يستخدمه الاختبار الآلي) ------------------------ */
+window.__cf = {
+  S, setStep, setRange, loadFile, parseSrt, txtLines, buildTxtCues, cueAt, renderSub,
+  pickMime, startExport, fillSummary, fmt, parseTime, syncOverlay,
+  get video() { return video; }
+};
+
+</script>
+</body>
+</html>
